@@ -1,0 +1,80 @@
+[
+    {
+        "domain": "www.salonline.com",
+        "expirationDate": 1791784189,
+        "hostOnly": true,
+        "httpOnly": false,
+        "name": "axeptio_authorized_vendors",
+        "path": "/",
+        "sameSite": null,
+        "secure": true,
+        "session": false,
+        "storeId": null,
+        "value": "%2Cgoogle_analytics%2Cdouble_click%2Cfacebook_pixel%2Cyoutube%2CDouble_Click%2CYoutube%2C"
+    },
+    {
+        "domain": "www.salonline.com",
+        "expirationDate": 1776261413.574872,
+        "hostOnly": true,
+        "httpOnly": false,
+        "name": "XSRF-TOKEN",
+        "path": "/",
+        "sameSite": "lax",
+        "secure": true,
+        "session": false,
+        "storeId": null,
+        "value": "eyJpdiI6InAzcTRkNFNkS24vT2dFU25WVUFIVHc9PSIsInZhbHVlIjoic1BMdktlNWs3WHgwTnpwTUYxSERYdDBrSmZ3Q3JvTnE4ZXNJSXRlRDJlRzBHUXFkV1hKaE40bWdwMUpQSk5rYWs3Unl6NHhSUXY3QkZab3U0L1NqT2x0Rkx5aTVzd1ROOCsxSW0xNmM0UWdIS0lvVmx0djZXMm9JYWlnUnVRZDIiLCJtYWMiOiIyZjVjMjI3MTVlZTljMGVkYTYwYjlkZmNhNWY1Zjg2ZGI5ZWU2YTNkY2UxOGJlNzhkYmRkZDBjZmYzYTMwNDY4IiwidGFnIjoiIn0%3D"
+    },
+    {
+        "domain": "www.salonline.com",
+        "expirationDate": 1791784189,
+        "hostOnly": true,
+        "httpOnly": false,
+        "name": "axeptio_cookies",
+        "path": "/",
+        "sameSite": null,
+        "secure": true,
+        "session": false,
+        "storeId": null,
+        "value": "{%22$$token%22:%22974oWYnp9og2KzzgNuHv2QfasP%22%2C%22$$date%22:%222026-04-15T05:49:49.525Z%22%2C%22$$cookiesVersion%22:{%22name%22:%22migrated-en%22%2C%22identifier%22:%2268c8382cf5b67916a21530d4%22}%2C%22google_analytics%22:true%2C%22double_click%22:true%2C%22facebook_pixel%22:true%2C%22youtube%22:true%2C%22Double_Click%22:true%2C%22Youtube%22:true%2C%22$$googleConsentMode%22:{%22analytics_storage%22:%22granted%22%2C%22ad_storage%22:%22granted%22%2C%22ad_user_data%22:%22granted%22%2C%22ad_personalization%22:%22granted%22%2C%22version%22:2}%2C%22$$scope%22:%22persistent%22%2C%22$$duration%22:180%2C%22$$completed%22:true}"
+    },
+    {
+        "domain": "www.salonline.com",
+        "expirationDate": 1810792205.042892,
+        "hostOnly": true,
+        "httpOnly": true,
+        "name": "remember_customer_59ba36addc2b2f9401580f014c7f58ea4e30989d",
+        "path": "/",
+        "sameSite": "lax",
+        "secure": true,
+        "session": false,
+        "storeId": null,
+        "value": "eyJpdiI6Im5kZWsycnhDOWhSYzFscC9STmxMMVE9PSIsInZhbHVlIjoiTGl4TU1talVLTHFpZzlwUzhIL2ZTaVJscUV1K1o3b1YzVi80SUNEL0NzdnBJQjRDcFQ5azF5Q2ZkUUhobXFtc081dVRvSzdxWmhCd1JEaFhVNnZSamdqRGtJZWgrSmxIZlMvUWlaeHI1RU9BNjNYTnpIa0JXSlNaWnM5aGorOWxCaC9EWmJ2ek5MMHZ5bWFPN2pRWkVyYmlYSFA1RnY3NGZrOGJ3TktTbGpwTG1TbDJpTGtJNXR5RWV2MlNpWWpPN3RNVy9MTHpkdDhvNys0OG4wVm9sMnFZb1FEMS9oQkZyQTA0Mkwza3RGbz0iLCJtYWMiOiJmOGE1N2U5MTcyM2IxNzU2OTMwNDRlZWNiNmViNzNmZTdjOTg0NTI0NWViY2VmOTlmMTk1YzljMGRmZTllNTdmIiwidGFnIjoiIn0%3D"
+    },
+    {
+        "domain": "www.salonline.com",
+        "expirationDate": 1791784189,
+        "hostOnly": true,
+        "httpOnly": false,
+        "name": "axeptio_all_vendors",
+        "path": "/",
+        "sameSite": null,
+        "secure": true,
+        "session": false,
+        "storeId": null,
+        "value": "%2Cgoogle_analytics%2Cdouble_click%2Cfacebook_pixel%2Cyoutube%2CDouble_Click%2CYoutube%2C"
+    },
+    {
+        "domain": "www.salonline.com",
+        "expirationDate": 1776261413.575394,
+        "hostOnly": true,
+        "httpOnly": true,
+        "name": "trading_toppers_session",
+        "path": "/",
+        "sameSite": "lax",
+        "secure": true,
+        "session": false,
+        "storeId": null,
+        "value": "eyJpdiI6IlYwNjJXNGhKelcvZDBFNU9vOVpXalE9PSIsInZhbHVlIjoiY3ZLOWVJSS8xN3pGN2dGdHRnOWJpclZOU3c1NWNWb0RLNVJyWWUrcjdFZVd1c1pvSjVkTUhGSlJTMWZzbDd5SXJZUVJQRGhhTFR2YTdpdXpnRUhtNnNWK3N5Y2lxQVZYMzg5MXdySFN2aXJhcmZXM0hqbXdNRVRuNFBnM3NyR3ciLCJtYWMiOiJiYTBkZDZhZDllNzNlZGQzNGFhYjk4YjZlZjNhODhiOTA0Njk3NmU5YjQ2ODA4MTJkODVjODY0ODY3NGY4MGFkIiwidGFnIjoiIn0%3D"
+    }
+]
