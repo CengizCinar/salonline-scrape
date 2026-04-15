@@ -126,6 +126,9 @@ def _parse_netscape_cookies(content):
     return cookies
 
 
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
 def create_session(cookies=None):
     """
     Create a requests.Session with cookies and realistic headers.
@@ -140,6 +143,19 @@ def create_session(cookies=None):
         cookies = load_cookies()
     
     session = requests.Session()
+    
+    # Bağlantı havuzunu genişlet (Optimization Report 2.5)
+    adapter = HTTPAdapter(
+        pool_connections=50,   # eşzamanlı host bağlantısı
+        pool_maxsize=50,       # pool başına max bağlantı
+        max_retries=Retry(
+            total=3,
+            backoff_factor=1,
+            status_forcelist=[429, 500, 502, 503, 504]
+        )
+    )
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
     
     # Set cookies for both domain variants to ensure they're sent
     for name, value in cookies.items():

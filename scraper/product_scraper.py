@@ -12,6 +12,18 @@ from scraper.utils import retry_on_failure, smart_delay
 
 logger = logging.getLogger(__name__)
 
+# Compile regexes once globally for performance
+_RE_PRICE = re.compile(
+    r'[€$£]\s*([\d.,]+)|'
+    r'([\d.,]+)\s*[€$£]|'
+    r'EUR\s*([\d.,]+)'
+)
+_RE_EAN = re.compile(r'(?:EAN|Barcode|GTIN)[:\s]*(\d{8,13})', re.I)
+_RE_VOLUME = re.compile(
+    r'(\d+(?:[.,]\d+)?\s*(?:ml|l|g|gr|kg|oz|fl\.?\s*oz|pieces?|stuks?|pcs?))',
+    re.IGNORECASE
+)
+_RE_REVIEW = re.compile(r'(?:reviews?|beoordelingen?)\s*\((\d+)\)', re.I)
 
 @retry_on_failure()
 def fetch_product_page(session, url):
@@ -48,12 +60,7 @@ def extract_price(soup):
             text = elem.get_text(strip=True)
             
             # Look for price patterns like €12.95, € 12,95, 12.95€
-            price_match = re.search(
-                r'[€$£]\s*([\d.,]+)|'   # €12.95 or € 12,95
-                r'([\d.,]+)\s*[€$£]|'   # 12.95€
-                r'EUR\s*([\d.,]+)',       # EUR 12.95
-                text
-            )
+            price_match = _RE_PRICE.search(text)
             
             if price_match:
                 raw_price = next(g for g in price_match.groups() if g)
@@ -219,11 +226,7 @@ def extract_product_data(html, product_url, brand_name=None):
     
     # ── Volume / Size ──
     # Often in the product name or in a dedicated field
-    volume_match = re.search(
-        r'(\d+(?:[.,]\d+)?\s*(?:ml|l|g|gr|kg|oz|fl\.?\s*oz|pieces?|stuks?|pcs?))',
-        data["product_name"],
-        re.IGNORECASE,
-    )
+    volume_match = _RE_VOLUME.search(data["product_name"])
     if volume_match:
         data["volume_size"] = volume_match.group(1).strip()
     else:
@@ -238,7 +241,7 @@ def extract_product_data(html, product_url, brand_name=None):
     # ── EAN / Barcode ──
     # Look for EAN in product specifications
     page_text = soup.get_text()
-    ean_match = re.search(r'(?:EAN|Barcode|GTIN)[:\s]*(\d{8,13})', page_text, re.I)
+    ean_match = _RE_EAN.search(page_text)
     if ean_match:
         data["ean"] = ean_match.group(1)
     else:
@@ -313,7 +316,7 @@ def extract_product_data(html, product_url, brand_name=None):
     if review_elem:
         data["review_count"] = review_elem.get("content", review_elem.get_text(strip=True))
     else:
-        review_match = re.search(r'(?:reviews?|beoordelingen?)\s*\((\d+)\)', page_text, re.I)
+        review_match = _RE_REVIEW.search(page_text)
         if review_match:
             data["review_count"] = review_match.group(1)
     
@@ -356,7 +359,5 @@ def scrape_product(session, product_url, brand_name=None):
         )
     except Exception as e:
         logger.error(f"  ✗ Ürün scrape hatası ({product_url}): {e}")
-    finally:
-        smart_delay()
         
     return data

@@ -20,7 +20,23 @@ import json
 import logging
 import os
 import sys
+import threading
+import csv
 from datetime import datetime
+
+_thread_local = threading.local()
+
+def get_thread_session(cookies_dict):
+    if not hasattr(_thread_local, 'session'):
+        from scraper.cookie_manager import create_session
+        _thread_local.session = create_session(cookies_dict)
+    return _thread_local.session
+
+def _scrape_product_worker(cookies_dict, product_url, brand_name):
+    """Worker wrapper to ensure thread-safe sessions."""
+    from scraper.product_scraper import scrape_product
+    session = get_thread_session(cookies_dict)
+    return scrape_product(session, product_url, brand_name)
 
 import pandas as pd
 from tqdm import tqdm
@@ -211,72 +227,75 @@ def run_scraper(args):
     
     brand_pbar = tqdm(remaining_brands, desc="Markalar", unit="marka", position=0)
     
-    for brand in brand_pbar:
-        brand_name = brand["name"]
-        brand_url = brand["url"]
-        brand_slug = brand["slug"]
-        
-        brand_pbar.set_description(f"📦 {brand_name[:30]}")
-        
-        progress["current_brand"] = brand_slug
-        save_progress(progress)
-        
-        # Collect product URLs for this brand
-        try:
-            product_urls = collect_brand_products(session, brand_url, brand_name)
-        except Exception as e:
-            logger.error(f"❌ Marka ürünleri toplanamadı ({brand_name}): {e}")
-            continue
-        
-        if not product_urls:
-            logger.warning(f"⚠️ {brand_name}: hiç ürün bulunamadı, atlanıyor")
-            progress["completed_brands"].append(brand_slug)
+    with ThreadPoolExecutor(max_workers=10) as executor:
+        for brand in brand_pbar:
+            brand_name = brand["name"]
+            brand_url = brand["url"]
+            brand_slug = brand["slug"]
+            
+            brand_pbar.set_description(f"📦 {brand_name[:30]}")
+            
+            progress["current_brand"] = brand_slug
             save_progress(progress)
-            continue
-        
-        # Test mode: limit products
-        if args.test:
-            product_urls = product_urls[:5]
-            logger.info(f"🧪 Test modu: {len(product_urls)} ürüne sınırlandı")
-        
-        # Skip already scraped products (resume)
-        completed_product_urls = set(progress.get("completed_products", []))
-        remaining_products = [u for u in product_urls if u not in completed_product_urls]
-        
-        if len(remaining_products) < len(product_urls):
-            logger.info(f"⏭️ {len(product_urls) - len(remaining_products)} ürün atlanıyor (zaten scraped)")
-        
-        # Scrape each product in parallel
-        brand_products = []
-        product_pbar = tqdm(
-            total=len(remaining_products),
-            desc=f"  {brand_name[:25]}",
-            unit="ürün",
-            position=1,
-            leave=False,
-        )
-        
-        with ThreadPoolExecutor(max_workers=4) as executor:
-            future_to_url = {executor.submit(scrape_product, session, url, brand_name): url for url in remaining_products}
+            
+            # Collect product URLs for this brand
+            try:
+                product_urls = collect_brand_products(session, brand_url, brand_name)
+            except Exception as e:
+                logger.error(f"❌ Marka ürünleri toplanamadı ({brand_name}): {e}")
+                continue
+            
+            if not product_urls:
+                logger.warning(f"⚠️ {brand_name}: hiç ürün bulunamadı, atlanıyor")
+                progress["completed_brands"].append(brand_slug)
+                save_progress(progress)
+                continue
+            
+            # Test mode: limit products
+            if args.test:
+                product_urls = product_urls[:5]
+                logger.info(f"🧪 Test modu: {len(product_urls)} ürüne sınırlandı")
+            
+            # Skip already scraped products (resume)
+            completed_product_urls = set(progress.get("completed_products", []))
+            remaining_products = [u for u in product_urls if u not in completed_product_urls]
+            
+            if len(remaining_products) < len(product_urls):
+                logger.info(f"⏭️ {len(product_urls) - len(remaining_products)} ürün atlanıyor (zaten scraped)")
+            
+            # Scrape each product in parallel
+            completed_count = 0
+            cookies_dict = session.cookies.get_dict() # Capture cookies for workers
+            product_pbar = tqdm(
+                total=len(remaining_products),
+                desc=f"  {brand_name[:25]}",
+                unit="ürün",
+                position=1,
+                leave=False,
+            )
+            
+            future_to_url = {
+                executor.submit(_scrape_product_worker, cookies_dict, url, brand_name): url 
+                for url in remaining_products
+            }
             for future in as_completed(future_to_url):
                 url = future_to_url[future]
                 try:
                     product_data = future.result()
                     if product_data:
-                        brand_products.append(product_data)
+                        _append_single_to_csv(product_data, main_csv_file)
+                        all_products_count += 1
                         progress["completed_products"].append(url)
                 except Exception as exc:
                     logger.error(f"Ürün hatası ({url}): {exc}")
                 finally:
                     product_pbar.update(1)
+                    completed_count += 1
+                    if completed_count % 50 == 0:
+                        save_progress(progress)
         
         product_pbar.close()
         
-        # Append brand products to main CSV
-        if brand_products:
-            _append_batch_to_csv(brand_products, main_csv_file)
-            all_products_count += len(brand_products)
-            
         # Mark brand as completed
         progress["completed_brands"].append(brand_slug)
         progress["completed_products"] = []  # Reset per-brand to save memory
@@ -284,7 +303,7 @@ def run_scraper(args):
         
         logger.info(f"✅ {brand_name}: tamamlandı ({len(product_urls)} ürün)")
         smart_delay()  # Extra delay between brands
-    
+
     brand_pbar.close()
     
     # ── Step 7: Export final results (Convert to Excel if needed) ──
@@ -319,30 +338,31 @@ def run_scraper(args):
     logger.info("=" * 60)
 
 
-def _append_batch_to_csv(products_batch, csv_path):
-    """Append a batch of products directly to the main CSV file."""
-    if not products_batch:
+def _append_single_to_csv(product, csv_path):
+    """Append a single product directly to the main CSV file using streaming DictWriter."""
+    if not product:
         return
         
-    df = pd.DataFrame(products_batch)
-    
-    # Filter and rename to Turkish headers
-    desired_order = ["brand_name", "product_name", "volume_size", "in_stock", "ean", "price"]
-    columns = [c for c in desired_order if c in df.columns]
-    df = df[columns]
-    
-    df.rename(columns={
-        "brand_name": "Marka",
-        "product_name": "Urun Adi",
-        "volume_size": "Boyut",
-        "in_stock": "Stok Adedi",
-        "ean": "Ean",
-        "price": "Fiyat"
-    }, inplace=True)
-    
     file_exists = os.path.exists(csv_path)
+    
+    # Map to Turkish headers
+    mapped_product = {
+        "Marka": product.get("brand_name", ""),
+        "Urun Adi": product.get("product_name", ""),
+        "Boyut": product.get("volume_size", ""),
+        "Stok Adedi": product.get("in_stock", ""),
+        "Ean": product.get("ean", ""),
+        "Fiyat": product.get("price", "")
+    }
+    
+    fieldnames = ["Marka", "Urun Adi", "Boyut", "Stok Adedi", "Ean", "Fiyat"]
+    
     try:
-        df.to_csv(csv_path, mode='a', header=not file_exists, index=False, encoding="utf-8-sig")
+        with open(csv_path, 'a', newline='', encoding="utf-8-sig") as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            if not file_exists:
+                writer.writeheader()
+            writer.writerow(mapped_product)
     except Exception as e:
         logger.warning(f"CSV'ye ekleme yapılamadı: {e}")
 

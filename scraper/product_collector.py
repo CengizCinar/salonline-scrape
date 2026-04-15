@@ -23,17 +23,13 @@ def fetch_brand_page(session, url):
     return response.text
 
 
-def parse_product_links(html):
+def _parse_product_links_from_soup(soup):
     """
-    Extract product URLs from a brand page.
-    
-    Product URLs follow the pattern: /en/product/{product-slug}
+    Extract product URLs from a parsed BeautifulSoup object.
     
     Returns:
         list of str: product URLs
     """
-    soup = BeautifulSoup(html, "lxml")
-    
     product_urls = set()
     product_pattern = re.compile(r"/en/product/[a-z0-9-]+")
     
@@ -48,15 +44,10 @@ def parse_product_links(html):
     return list(product_urls)
 
 
-def has_next_page(html, current_page):
+def _has_next_page_from_soup(soup, current_page, products_count):
     """
-    Check if there's a next page of products.
-    
-    Looks for pagination links that point to page=current_page+1,
-    or for a "next" button/link.
+    Check if there's a next page of products using a parsed soup.
     """
-    soup = BeautifulSoup(html, "lxml")
-    
     next_page = current_page + 1
     
     # Method 1: Look for a link with ?page=N+1
@@ -80,10 +71,7 @@ def has_next_page(html, current_page):
                 return True
     
     # Method 3: Check if we found any products on this page
-    # If we found 24 products on the current page, there is likely a next page.
-    # Salonline uses 24 products per page.
-    products = parse_product_links(html)
-    if len(products) >= 24:
+    if products_count >= 24:
         return True
         
     return False
@@ -121,12 +109,13 @@ def collect_brand_products(session, brand_url, brand_name=None):
         
         try:
             html = fetch_brand_page(session, page_url)
+            soup = BeautifulSoup(html, "lxml")
         except Exception as e:
             logger.error(f"  Sayfa {page} alınamadı: {e}")
             break
         
         # Extract product URLs from this page
-        page_products = parse_product_links(html)
+        page_products = _parse_product_links_from_soup(soup)
         
         # Filter out already seen URLs (dedup across pages)
         new_products = [url for url in page_products if url not in seen_urls]
@@ -144,7 +133,7 @@ def collect_brand_products(session, brand_url, brand_name=None):
             logger.info(f"  Sayfa {page}: {len(new_products)} ürün bulundu (toplam: {len(all_product_urls)})")
         
         # Check if there's a next page
-        if not has_next_page(html, page):
+        if not _has_next_page_from_soup(soup, page, len(page_products)):
             logger.debug(f"  Sonraki sayfa yok, pagination sonu")
             break
         

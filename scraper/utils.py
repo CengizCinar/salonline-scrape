@@ -69,6 +69,19 @@ def smart_delay(base_delay=None):
     
     time.sleep(actual_delay)
 
+_consecutive_429 = 0
+
+def adaptive_delay(response_status=200):
+    """Adaptive delay for rate limiting handling."""
+    global _consecutive_429
+    if response_status == 429:
+        _consecutive_429 += 1
+        wait = min(30, 2 ** _consecutive_429)
+        logging.warning(f"Rate limit! {wait}s bekleniyor...")
+        time.sleep(wait)
+    else:
+        _consecutive_429 = max(0, _consecutive_429 - 1)
+
 
 def retry_on_failure(max_retries=None, retry_delay=None):
     """
